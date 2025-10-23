@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Trimino - Układanka Edukacyjna</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1 class="title">Generator Trimino</h1>
+            <p class="subtitle">Stwórz angażującą układankę edukacyjną z trójkątów równobocznych</p>
+
+            <!-- Wybór typu układanki -->
+            <div class="layout-selector">
+                <label class="section-title">Wybierz typ układanki:</label>
+                <div class="button-group">
+                    <button id="starBtn" class="layout-btn active">
+                        ⭐ Gwiazda (12 par)
+                    </button>
+                    <button id="hexagonBtn" class="layout-btn">
+                        ⬡ Sześciokąt (30 par)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista par -->
+            <div class="pairs-section">
+                <div class="pairs-header">
+                    <h2 class="section-title">
+                        Wprowadź pary danych (<span id="pairCount">3</span>/<span id="maxPairs">12</span>)
+                    </h2>
+                    <button id="resetBtn" class="reset-btn">
+                        🔄 Reset
+                    </button>
+                </div>
+
+                <div id="pairsList" class="pairs-list"></div>
+
+                <button id="addPairBtn" class="add-btn">
+                    ➕ Dodaj parę
+                </button>
+            </div>
+
+            <!-- Przykłady -->
+            <div class="examples-box">
+                <h3 class="examples-title">💡 Przykłady użycia:</h3>
+                <ul class="examples-list">
+                    <li>• Data ↔ Wydarzenie (np. "1410" ↔ "Bitwa pod Grunwaldem")</li>
+                    <li>• Działanie ↔ Wynik (np. "3 × 5" ↔ "15")</li>
+                    <li>• Termin ↔ Definicja (np. "Fotosynteza" ↔ "Proces tworzenia cukrów")</li>
+                    <li>• Stolica ↔ Kraj (np. "Warszawa" ↔ "Polska")</li>
+                </ul>
+            </div>
+
+            <!-- Przycisk generowania PDF -->
+            <button id="generateBtn" class="generate-btn">
+                📥 Generuj PDF z układanką
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

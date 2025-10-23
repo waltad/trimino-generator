@@ -1,0 +1,310 @@
+import React, { useState, useRef } from 'react';
+import { Download, Plus, Trash2, RotateCcw } from 'lucide-react';
+
+const TriminoGenerator = () => {
+  const [pairs, setPairs] = useState([
+    { id: 1, left: '', right: '' },
+    { id: 2, left: '', right: '' },
+    { id: 3, left: '', right: '' }
+  ]);
+  const [layoutType, setLayoutType] = useState('star'); // 'star' (12) or 'hexagon' (30)
+  const printRef = useRef();
+
+  const addPair = () => {
+    const newId = Math.max(...pairs.map(p => p.id), 0) + 1;
+    setPairs([...pairs, { id: newId, left: '', right: '' }]);
+  };
+
+  const removePair = (id) => {
+    if (pairs.length > 3) {
+      setPairs(pairs.filter(p => p.id !== id));
+    }
+  };
+
+  const updatePair = (id, field, value) => {
+    setPairs(pairs.map(p => p.id === id ? { ...p, [field]: value } : p));
+  };
+
+  const resetPairs = () => {
+    setPairs([
+      { id: 1, left: '', right: '' },
+      { id: 2, left: '', right: '' },
+      { id: 3, left: '', right: '' }
+    ]);
+  };
+
+  const generateTriangles = () => {
+    const triangleCount = layoutType === 'star' ? 12 : 30;
+    const filledPairs = pairs.filter(p => p.left.trim() && p.right.trim());
+    
+    if (filledPairs.length < 3) {
+      alert('Wprowadź co najmniej 3 pary danych!');
+      return [];
+    }
+
+    const triangles = [];
+    const allValues = [];
+    
+    filledPairs.forEach(p => {
+      allValues.push(p.left, p.right);
+    });
+
+    // Generator trójkątów z losowym przypisaniem wartości do boków
+    for (let i = 0; i < triangleCount; i++) {
+      const triangle = {
+        id: i,
+        side1: allValues[Math.floor(Math.random() * allValues.length)],
+        side2: allValues[Math.floor(Math.random() * allValues.length)],
+        side3: allValues[Math.floor(Math.random() * allValues.length)]
+      };
+      triangles.push(triangle);
+    }
+
+    return triangles;
+  };
+
+  const generatePDF = () => {
+    const triangles = generateTriangles();
+    if (triangles.length === 0) return;
+
+    const printWindow = window.open('', '_blank');
+    const content = generatePrintableHTML(triangles);
+    
+    printWindow.document.write(content);
+    printWindow.document.close();
+    
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  };
+
+  const generatePrintableHTML = (triangles) => {
+    const triangleSize = layoutType === 'star' ? 120 : 80;
+    const rows = layoutType === 'star' ? 4 : 6;
+    const cols = layoutType === 'star' ? 3 : 5;
+
+    let trianglesHTML = '';
+    let index = 0;
+
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        if (index >= triangles.length) break;
+        
+        const t = triangles[index];
+        const x = col * (triangleSize * 0.866) + 50;
+        const y = row * (triangleSize * 0.75) + 50;
+        const isUpward = (row + col) % 2 === 0;
+
+        trianglesHTML += generateTriangleSVG(t, x, y, triangleSize, isUpward);
+        index++;
+      }
+    }
+
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Trimino - Układanka</title>
+        <style>
+          @page { size: A4; margin: 10mm; }
+          body { 
+            margin: 0; 
+            padding: 20px;
+            font-family: Arial, sans-serif;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 20px;
+          }
+          .header h1 {
+            font-size: 24px;
+            margin: 0 0 10px 0;
+          }
+          .header p {
+            font-size: 14px;
+            color: #666;
+            margin: 5px 0;
+          }
+          svg {
+            display: block;
+            margin: 0 auto;
+          }
+          text {
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            text-anchor: middle;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>TRIMINO - Układanka Edukacyjna</h1>
+          <p>Ułóż trójkąty tak, aby pasujące pary znajdowały się przy wspólnych bokach</p>
+          <p>Liczba trójkątów: ${triangles.length}</p>
+        </div>
+        <svg width="700" height="${rows * triangleSize * 0.75 + 100}" xmlns="http://www.w3.org/2000/svg">
+          ${trianglesHTML}
+        </svg>
+      </body>
+      </html>
+    `;
+  };
+
+  const generateTriangleSVG = (triangle, x, y, size, isUpward) => {
+    const height = size * Math.sqrt(3) / 2;
+    
+    let points, text1Pos, text2Pos, text3Pos, text1Rot, text2Rot, text3Rot;
+    
+    if (isUpward) {
+      points = `${x},${y + height} ${x + size/2},${y} ${x + size},${y + height}`;
+      text1Pos = { x: x + size/2, y: y + height - 10 };
+      text2Pos = { x: x + size/4, y: y + height/2 };
+      text3Pos = { x: x + 3*size/4, y: y + height/2 };
+      text1Rot = 0;
+      text2Rot = -60;
+      text3Rot = 60;
+    } else {
+      points = `${x},${y} ${x + size/2},${y + height} ${x + size},${y}`;
+      text1Pos = { x: x + size/2, y: y + 20 };
+      text2Pos = { x: x + size/4, y: y + height/2 };
+      text3Pos = { x: x + 3*size/4, y: y + height/2 };
+      text1Rot = 0;
+      text2Rot = 60;
+      text3Rot = -60;
+    }
+
+    return `
+      <polygon points="${points}" fill="white" stroke="black" stroke-width="2"/>
+      <text x="${text1Pos.x}" y="${text1Pos.y}" transform="rotate(${text1Rot} ${text1Pos.x} ${text1Pos.y})">${triangle.side1}</text>
+      <text x="${text2Pos.x}" y="${text2Pos.y}" transform="rotate(${text2Rot} ${text2Pos.x} ${text2Pos.y})">${triangle.side2}</text>
+      <text x="${text3Pos.x}" y="${text3Pos.y}" transform="rotate(${text3Rot} ${text3Pos.x} ${text3Pos.y})">${triangle.side3}</text>
+    `;
+  };
+
+  const maxPairs = layoutType === 'star' ? 12 : 30;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-2xl p-8">
+          <h1 className="text-4xl font-bold text-center text-indigo-900 mb-2">
+            Generator Trimino
+          </h1>
+          <p className="text-center text-gray-600 mb-8">
+            Stwórz angażującą układankę edukacyjną z trójkątów równobocznych
+          </p>
+
+          {/* Wybór typu układanki */}
+          <div className="mb-8 bg-indigo-50 p-6 rounded-xl">
+            <label className="block text-lg font-semibold text-indigo-900 mb-3">
+              Wybierz typ układanki:
+            </label>
+            <div className="flex gap-4">
+              <button
+                onClick={() => setLayoutType('star')}
+                className={`flex-1 py-3 px-6 rounded-lg font-semibold transition-all ${
+                  layoutType === 'star'
+                    ? 'bg-indigo-600 text-white shadow-lg scale-105'
+                    : 'bg-white text-indigo-600 border-2 border-indigo-200 hover:border-indigo-400'
+                }`}
+              >
+                ⭐ Gwiazda (12 par)
+              </button>
+              <button
+                onClick={() => setLayoutType('hexagon')}
+                className={`flex-1 py-3 px-6 rounded-lg font-semibold transition-all ${
+                  layoutType === 'hexagon'
+                    ? 'bg-indigo-600 text-white shadow-lg scale-105'
+                    : 'bg-white text-indigo-600 border-2 border-indigo-200 hover:border-indigo-400'
+                }`}
+              >
+                ⬡ Sześciokąt (30 par)
+              </button>
+            </div>
+          </div>
+
+          {/* Lista par */}
+          <div className="mb-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-semibold text-gray-800">
+                Wprowadź pary danych ({pairs.length}/{maxPairs})
+              </h2>
+              <button
+                onClick={resetPairs}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+              >
+                <RotateCcw size={18} />
+                Reset
+              </button>
+            </div>
+
+            <div className="space-y-3 max-h-96 overflow-y-auto">
+              {pairs.map((pair, index) => (
+                <div key={pair.id} className="flex gap-3 items-center bg-gray-50 p-3 rounded-lg">
+                  <span className="text-gray-500 font-semibold min-w-[30px]">
+                    {index + 1}.
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Lewa strona pary"
+                    value={pair.left}
+                    onChange={(e) => updatePair(pair.id, 'left', e.target.value)}
+                    className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                  />
+                  <span className="text-gray-400 font-bold">↔</span>
+                  <input
+                    type="text"
+                    placeholder="Prawa strona pary"
+                    value={pair.right}
+                    onChange={(e) => updatePair(pair.id, 'right', e.target.value)}
+                    className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none"
+                  />
+                  <button
+                    onClick={() => removePair(pair.id)}
+                    disabled={pairs.length <= 3}
+                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    <Trash2 size={20} />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {pairs.length < maxPairs && (
+              <button
+                onClick={addPair}
+                className="mt-4 w-full flex items-center justify-center gap-2 px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors font-semibold"
+              >
+                <Plus size={20} />
+                Dodaj parę
+              </button>
+            )}
+          </div>
+
+          {/* Przykłady */}
+          <div className="mb-6 bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4">
+            <h3 className="font-semibold text-yellow-900 mb-2">💡 Przykłady użycia:</h3>
+            <ul className="text-sm text-yellow-800 space-y-1">
+              <li>• Data ↔ Wydarzenie (np. "1410" ↔ "Bitwa pod Grunwaldem")</li>
+              <li>• Działanie ↔ Wynik (np. "3 × 5" ↔ "15")</li>
+              <li>• Termin ↔ Definicja (np. "Fotosynteza" ↔ "Proces tworzenia cukrów")</li>
+              <li>• Stolica ↔ Kraj (np. "Warszawa" ↔ "Polska")</li>
+            </ul>
+          </div>
+
+          {/* Przycisk generowania PDF */}
+          <button
+            onClick={generatePDF}
+            className="w-full flex items-center justify-center gap-3 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl text-lg font-bold"
+          >
+            <Download size={24} />
+            Generuj PDF z układanką
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TriminoGenerator;
